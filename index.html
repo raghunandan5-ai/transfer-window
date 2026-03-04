@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Football Transfer Window</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #00ff87; /* Neon Pitch Green */
+            --primary-glow: rgba(0, 255, 135, 0.4);
+            --tesseract-blue: #00f0ff; /* Glowing Blue for Tesseract */
+            --tesseract-glow: rgba(0, 240, 255, 0.6);
+            --bg-dark: #050505;
+            --text-main: #ffffff;
+            --text-muted: #b3b3b3;
+            --glass-bg: rgba(15, 15, 20, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            background-image: linear-gradient(to bottom, rgba(5,5,5,0.7), rgba(5,5,5,0.95)), url('https://images.unsplash.com/photo-1489944440615-453fc2b6a9a9?auto=format&fit=crop&q=80&w=2000');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Montserrat', sans-serif;
+            text-transform: uppercase;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* --- ENTRY ANIMATION (SPLASH SCREEN) --- */
+        #loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: #050505;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            animation: slideUpOut 0.8s cubic-bezier(0.8, 0, 0.2, 1) 2.5s forwards;
+        }
+
+        .loader-content h1 {
+            font-size: clamp(1.5rem, 4vw, 3rem);
+            color: var(--text-main);
+            letter-spacing: 5px;
+            overflow: hidden;
+            white-space: nowrap;
+            border-right: 3px solid var(--primary);
+            animation: typing 1.5s steps(30, end), blink-caret .5s step-end infinite;
+        }
+
+        @keyframes typing { from { width: 0 } to { width: 100% } }
+        @keyframes blink-caret { from, to { border-color: transparent } 50% { border-color: var(--primary); } }
+        @keyframes slideUpOut { to { transform: translateY(-100%); pointer-events: none; } }
+
+        /* --- SCROLL REVEAL ANIMATIONS --- */
+        .reveal {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: all 0.8s cubic-bezier(0.5, 0, 0, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .main-content {
+            opacity: 0;
+            animation: fadeInPage 1s ease-out 2.8s forwards;
+        }
+        @keyframes fadeInPage { to { opacity: 1; } }
+
+        /* --- NAVBAR & LOGOS --- */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent);
+        }
+
+        .navbar img {
+            height: clamp(40px, 6vw, 60px); /* Responsive logo sizing */
+            object-fit: contain;
+            filter: drop-shadow(0px 0px 10px rgba(255,255,255,0.2));
+        }
+
+        /* --- 3D GLOWING TESSERACT LOGO --- */
+        .tesseract-wrapper {
+            width: 50px;
+            height: 50px;
+            perspective: 800px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-right: 10px;
+        }
+
+        .tesseract {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: spin-outer 10s linear infinite;
+        }
+
+        .tesseract-inner {
+            width: 50%;
+            height: 50%;
+            position: absolute;
+            top: 25%;
+            left: 25%;
+            transform-style: preserve-3d;
+            animation: spin-inner 6s linear infinite reverse;
+        }
+
+        .face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border: 2px solid var(--tesseract-blue);
+            background: rgba(0, 240, 255, 0.1);
+            box-shadow: 0 0 10px var(--tesseract-glow) inset, 0 0 15px var(--tesseract-glow);
+        }
+
+        /* Outer Cube Faces */
+        .tesseract .front  { transform: translateZ(25px); }
+        .tesseract .back   { transform: rotateY(180deg) translateZ(25px); }
+        .tesseract .right  { transform: rotateY(90deg) translateZ(25px); }
+        .tesseract .left   { transform: rotateY(-90deg) translateZ(25px); }
+        .tesseract .top    { transform: rotateX(90deg) translateZ(25px); }
+        .tesseract .bottom { transform: rotateX(-90deg) translateZ(25px); }
+
+        /* Inner Cube Faces */
+        .tesseract-inner .face { border-width: 1px; }
+        .tesseract-inner .front  { transform: translateZ(12.5px); }
+        .tesseract-inner .back   { transform: rotateY(180deg) translateZ(12.5px); }
+        .tesseract-inner .right  { transform: rotateY(90deg) translateZ(12.5px); }
+        .tesseract-inner .left   { transform: rotateY(-90deg) translateZ(12.5px); }
+        .tesseract-inner .top    { transform: rotateX(90deg) translateZ(12.5px); }
+        .tesseract-inner .bottom { transform: rotateX(-90deg) translateZ(12.5px); }
+
+        @keyframes spin-outer {
+            0% { transform: rotateX(0deg) rotateY(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg); }
+        }
+        @keyframes spin-inner {
+            0% { transform: rotateX(0deg) rotateZ(0deg); }
+            100% { transform: rotateX(360deg) rotateZ(360deg); }
+        }
+
+        /* --- HERO SECTION --- */
+        .hero {
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 900;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            line-height: 1.1;
+            text-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .hero h1 span {
+            color: var(--primary);
+            text-shadow: 0 0 20px var(--primary-glow);
+        }
+
+        .hero p {
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            max-width: 800px;
+            color: #ccc;
+            margin-bottom: 40px;
+        }
+
+        /* Neon Button */
+        .btn-neon {
+            display: inline-block;
+            padding: 18px 45px;
+            font-size: clamp(1rem, 2vw, 1.2rem);
+            font-weight: 700;
+            font-family: 'Montserrat', sans-serif;
+            color: #000;
+            background: var(--primary);
+            text-decoration: none;
+            border-radius: 50px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px var(--primary-glow);
+            transition: all 0.3s ease;
+        }
+
+        .btn-neon:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 0 40px var(--primary-glow), 0 0 80px var(--primary-glow);
+            background: #fff;
+        }
+
+        /* --- GLASSMORPHISM SECTIONS --- */
+        .section {
+            padding: 80px 0;
+            overflow: hidden;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: clamp(2rem, 4vw, 2.8rem);
+            color: #fff;
+            margin-bottom: 50px;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 4px;
+            background: var(--primary);
+            margin: 15px auto 0;
+            border-radius: 2px;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        /* Grids */
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 30px; }
+
+        /* Glass Card */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: clamp(25px, 4vw, 40px);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+            transition: transform 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--primary);
+            box-shadow: 0 20px 40px rgba(0, 255, 135, 0.15);
+        }
+
+        .glass-card h3 {
+            color: var(--primary);
+            font-size: 1.4rem;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Glowing Dot Indicator instead of Emojis */
+        .glass-card h3::before {
+            content: '';
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: var(--primary);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--primary-glow);
+        }
+
+        .glass-card ul {
+            list-style: none;
+        }
+
+        .glass-card ul li {
+            margin-bottom: 15px;
+            padding-left: 25px;
+            position: relative;
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        .glass-card ul li::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 8px;
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 2px;
+            transform: rotate(45deg);
+        }
+
+        .glass-card strong { color: #fff; }
+
+        /* --- HIGHLIGHT BOXES --- */
+        .alert-box {
+            background: rgba(255, 68, 68, 0.15);
+            border-left: 4px solid #ff4444;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 25px;
+            color: #fff;
+        }
+
+        .budget-display {
+            text-align: center;
+            background: linear-gradient(135deg, rgba(0, 255, 135, 0.1), transparent);
+            border: 1px solid var(--primary);
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 30px;
+        }
+
+        .budget-display h2 {
+            font-size: clamp(2.5rem, 5vw, 3.5rem);
+            color: var(--primary);
+            text-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        /* --- TIMELINE (ROUNDS) --- */
+        .timeline {
+            position: relative;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .timeline-item {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: clamp(20px, 4vw, 30px);
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .timeline-item:hover {
+            border-color: var(--primary);
+            transform: scale(1.02);
+            box-shadow: 0 10px 30px rgba(0, 255, 135, 0.1);
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 6px;
+            background: var(--primary);
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+
+        .timeline-item h3 { color: #fff; margin-bottom: 10px; font-size: clamp(1.2rem, 3vw, 1.5rem); }
+        .timeline-item p, .timeline-item ul { color: var(--text-muted); margin-top: 10px; padding-left: 15px; }
+
+        /* --- FOOTER --- */
+        footer {
+            text-align: center;
+            padding: 80px 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border-top: 1px solid var(--glass-border);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loader">
+        <div class="loader-content">
+            <h1>INITIALIZING MARKET...</h1>
+        </div>
+    </div>
+
+    <div class="main-content">
+        
+        <nav class="navbar container">
+            <img src="https://chennai.vit.ac.in/files/icbcc2022/images/index/VIT%20LOGO%20transparent.png" alt="VIT Logo">
+            
+            <div class="tesseract-wrapper">
+                <div class="tesseract">
+                    <div class="face front"></div>
+                    <div class="face back"></div>
+                    <div class="face right"></div>
+                    <div class="face left"></div>
+                    <div class="face top"></div>
+                    <div class="face bottom"></div>
+                    
+                    <div class="tesseract-inner">
+                        <div class="face front"></div>
+                        <div class="face back"></div>
+                        <div class="face right"></div>
+                        <div class="face left"></div>
+                        <div class="face top"></div>
+                        <div class="face bottom"></div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <header class="hero container reveal">
+            <h1>Football <br><span>Transfer Window</span></h1>
+            <p>Step into the shoes of a managerial mastermind. Build the ultimate squad through quizzes, transfers, sealed-bid auctions, and elite strategy.</p>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSe0hIcfLeqoIcGPIkiZO6V5cfU85g8nNAgFjAdWMBBeDRLHMw/viewform" target="_blank" class="btn-neon">Register Your Team</a>
+        </header>
+
+        <section class="section container">
+            <h2 class="section-title reveal">The Rulebook</h2>
+            <div class="grid-2">
+                <div class="glass-card reveal">
+                    <h3>Objective & Requirements</h3>
+                    <p style="color: var(--text-muted); margin-bottom: 20px;">Act as managers competing to build the strongest squad while managing budgets effectively.</p>
+                    <ul>
+                        <li><strong>Team Size:</strong> Maximum 3 students per team.</li>
+                        <li><strong>Squad Size:</strong> Min 15 players, Max 18 players.</li>
+                        <li><strong>Final Submission:</strong> Starting XI (with formation), Minimum 4 substitutes, and Captain selection.</li>
+                    </ul>
+                </div>
+
+                <div class="glass-card reveal" style="transition-delay: 0.2s;">
+                    <h3>General Rules</h3>
+                    <ul>
+                        <li>Each team represents 1 club from Europe’s Top 5 Leagues.</li>
+                        <li>A player can belong to <strong>only one club</strong>.</li>
+                        <li><strong>A player can be transferred only once.</strong> (e.g., If Van Dijk moves to Barcelona, they cannot sell him again).</li>
+                        <li>All transfers must be approved and officially recorded. Verbal agreements are invalid.</li>
+                        <li>Once recorded, transfers cannot be reversed.</li>
+                    </ul>
+                    <div class="alert-box">
+                        <strong>Disqualification Risk:</strong> Teams cannot go into negative budget. Manipulation, intentional disputes, or misconduct will not be tolerated.
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section container">
+            <h2 class="section-title reveal">The Battle Phases</h2>
+            <div class="timeline">
+                
+                <div class="timeline-item reveal">
+                    <h3>Round 1: The Tactical Quiz</h3>
+                    <p>Written quiz with difficulty-based scoring. More correct answers equal a higher budget bonus (explained below). Your overall ranking in this quiz decides the priority order for Club Selection.</p>
+                </div>
+
+                <div class="timeline-item reveal">
+                    <h3>Round 2: Club Selection</h3>
+                    <p>Teams, in the order of their quiz rank, select their club from Europe’s Top 5 leagues. Each club can only be chosen once.</p>
+                </div>
+
+                <div class="timeline-item reveal">
+                    <h3>Round 3: Transfer Window</h3>
+                    <ul style="list-style-type: disc; padding-left: 20px;">
+                        <li>Trade/buy players between teams within your available budget.</li>
+                        <li>Exchange deals allowed (straight swap or swap + cash).</li>
+                        <li>Players can be transferred only once. All deals must be officially recorded by organizers.</li>
+                    </ul>
+                </div>
+
+                <div class="timeline-item reveal">
+                    <h3>Round 4: Sealed-Bid Auction</h3>
+                    <ul style="list-style-type: disc; padding-left: 20px;">
+                        <li>Organizers will announce players available from unchosen clubs.</li>
+                        <li>Teams submit secret bids. You can bid on multiple players without exceeding your total budget.</li>
+                        <li>The highest bidder wins (Ties are resolved by organizers).</li>
+                    </ul>
+                </div>
+
+                <div class="timeline-item reveal">
+                    <h3>Round 5: Final Squad Submission</h3>
+                    <p>Submit your final squad list (Starting XI + Bench) alongside a short written explanation covering:</p>
+                    <ul style="list-style-type: disc; padding-left: 20px;">
+                        <li>Overall squad strategy & tactical idea behind the formation.</li>
+                        <li>Key transfers made and important player partnerships.</li>
+                    </ul>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="section container">
+            <h2 class="section-title reveal">Financial Regulations</h2>
+            <div class="budget-display reveal">
+                <h3 style="color: #fff; letter-spacing: 2px;">BASE BUDGET</h3>
+                <h2>150M</h2>
+            </div>
+            
+            <div class="grid-3">
+                <div class="glass-card reveal" style="text-align: center; padding: 30px;">
+                    <h3 style="justify-content: center; color: #fff;">Easy Question</h3>
+                    <p style="font-size: 2rem; color: var(--primary); font-weight: bold;">+5M</p>
+                </div>
+                <div class="glass-card reveal" style="text-align: center; padding: 30px; transition-delay: 0.1s;">
+                    <h3 style="justify-content: center; color: #fff;">Medium Question</h3>
+                    <p style="font-size: 2rem; color: var(--primary); font-weight: bold;">+10M</p>
+                </div>
+                <div class="glass-card reveal" style="text-align: center; padding: 30px; transition-delay: 0.2s;">
+                    <h3 style="justify-content: center; color: #fff;">Hard Question</h3>
+                    <p style="font-size: 2rem; color: var(--primary); font-weight: bold;">+20M</p>
+                </div>
+            </div>
+            <p class="reveal" style="text-align: center; margin-top: 20px; color: var(--text-muted); font-style: italic;">*As mentioned in Round 1, additional budget is earned by answering questions correctly during the Quiz.</p>
+        </section>
+
+        <section class="section container">
+            <h2 class="section-title reveal">Evaluation</h2>
+            <div class="grid-2">
+                <div class="glass-card reveal">
+                    <h3>Flow of the Event</h3>
+                    <ol style="color: var(--text-muted); padding-left: 20px; line-height: 1.8;">
+                        <li><strong>Introduction:</strong> Welcome & rules.</li>
+                        <li><strong>Quiz Round:</strong> Calculate bonus & ranks.</li>
+                        <li><strong>Club Selection:</strong> Pick clubs based on rank.</li>
+                        <li><strong>Transfer Window:</strong> Negotiate & record.</li>
+                        <li><strong>Auction:</strong> Secret bidding.</li>
+                        <li><strong>Submission:</strong> Hand in sheets.</li>
+                        <li><strong>Judging:</strong> Final scoring & results.</li>
+                    </ol>
+                </div>
+
+                <div class="glass-card reveal" style="transition-delay: 0.2s;">
+                    <h3>Judging Criteria</h3>
+                    <ul>
+                        <li><strong>Squad Depth:</strong> Balance across the pitch.</li>
+                        <li><strong>Efficient Transfers:</strong> Smart budgeting vs value.</li>
+                        <li><strong>Creativity & Strategy:</strong> Tactical awareness and logic.</li>
+                        <li><strong>Presentation Quality:</strong> Clarity of written explanations.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <footer class="reveal">
+            <h2 style="font-family: 'Montserrat', sans-serif; font-size: clamp(2rem, 5vw, 2.5rem); margin-bottom: 30px;">The Window is Open.</h2>
+            <a href="https://docs.google.com/forms/d/e/1FAIpQLSe0hIcfLeqoIcGPIkiZO6V5cfU85g8nNAgFjAdWMBBeDRLHMw/viewform" target="_blank" class="btn-neon">Register Now</a>
+        </footer>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const reveals = document.querySelectorAll('.reveal');
+
+            const revealOnScroll = new IntersectionObserver((entries, observer) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('active');
+                        // Optional: Unobserve if you only want the animation to happen once
+                        // observer.unobserve(entry.target); 
+                    }
+                });
+            }, {
+                threshold: 0.1, // Trigger when 10% of the element is visible
+                rootMargin: "0px 0px -50px 0px" // Trigger slightly before it hits the very bottom
+            });
+
+            reveals.forEach(reveal => {
+                revealOnScroll.observe(reveal);
+            });
+        });
+    </script>
+</body>
+</html>
